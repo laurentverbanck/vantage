@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vantage</title>
+<style>
+:root{
+  --paper:#F4F5F1;
+  --paper-raised:#FFFFFF;
+  --ink:#1C2321;
+  --ink-muted:#5B6560;
+  --ink-subtle:#94A29A;
+  --line:#DBDDD5;
+  --amber:#B4762E;
+  --amber-soft:#EFE1CD;
+  --teal:#2B6660;
+  --teal-soft:#DCE9E7;
+  --moss:#4B7A52;
+  --danger:#B3462F;
+  --font-display:Georgia,'Iowan Old Style','Palatino Linotype',serif;
+  --font-mono:ui-monospace,'SF Mono','Roboto Mono',Menlo,Consolas,monospace;
+  --font-body:-apple-system,system-ui,'Segoe UI',sans-serif;
+  --radius:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#171B19;
+    --paper-raised:#1F2422;
+    --ink:#EDEEEA;
+    --ink-muted:#9CA69F;
+    --ink-subtle:#68746C;
+    --line:#333A35;
+    --amber-soft:#3A2E1C;
+    --teal-soft:#1D3230;
+  }
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:14.5px;
+  line-height:1.5;
+}
+button,input{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+
+#app{max-width:960px;margin:0 auto;padding:0 20px 60px;}
+
+/* Top bar */
+.topbar{
+  padding:22px 0 14px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:14px;
+}
+.wordmark{
+  font-family:var(--font-display);
+  font-size:1.3rem;
+  letter-spacing:0.01em;
+  white-space:nowrap;
+}
+.wordmark span{color:var(--ink-subtle);font-size:0.65em;font-family:var(--font-mono);margin-left:6px;}
+.capture{
+  display:flex;
+  flex:1;
+  min-width:260px;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+#captureTitle{
+  flex:1;
+  min-width:160px;
+  border:1px solid var(--line);
+  background:var(--paper-raised);
+  border-radius:var(--radius);
+  padding:9px 12px;
+}
+.lane-toggle{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;}
+.lane-chip{
+  border:none;
+  background:var(--paper-raised);
+  padding:8px 13px;
+  font-size:0.8rem;
+  color:var(--ink-muted);
+}
+.lane-chip.active[data-lane="initiative"]{background:var(--amber-soft);color:var(--amber);font-weight:600;}
+.lane-chip.active[data-lane="flow"]{background:var(--teal-soft);color:var(--teal);font-weight:600;}
+.add-btn{
+  border:none;
+  background:var(--ink);
+  color:var(--paper);
+  padding:9px 16px;
+  border-radius:var(--radius);
+  font-weight:600;
+  font-size:0.85rem;
+}
+.add-btn:hover{opacity:0.88;}
+
+/* View tabs */
+.view-tabs{
+  display:flex;
+  gap:22px;
+  margin-top:18px;
+  border-bottom:1px solid var(--line);
+  overflow-x:auto;
+}
+.view-tab{
+  background:none;
+  border:none;
+  padding:10px 2px 12px;
+  font-size:0.85rem;
+  color:var(--ink-muted);
+  border-bottom:2px solid transparent;
+  white-space:nowrap;
+}
+.view-tab.active{color:var(--ink);border-bottom-color:var(--amber);font-weight:600;}
+
+.canvas{padding-top:26px;}
+.view{display:none;}
+.view.active{display:block;}
+
+.section-label{
+  font-family:var(--font-mono);
+  font-size:0.68rem;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--ink-subtle);
+  margin:0 0 10px;
+}
+.empty-state{
+  color:var(--ink-subtle);
+  font-size:0.9rem;
+  padding:30px 8px;
+  text-align:center;
+  border:1px dashed var(--line);
+  border-radius:var(--radius);
+}
+
+/* Generic item row (This Week + Flow) */
+.item-row{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:11px 4px;
+  border-bottom:1px solid var(--line);
+  cursor:pointer;
+}
+.item-row:hover{background:var(--paper-raised);}
+.check{
+  width:18px;height:18px;border-radius:50%;
+  border:2px solid var(--ink-subtle);
+  flex-shrink:0;
+}
+.check.done{background:var(--moss);border-color:var(--moss);}
+.item-title{flex:1;}
+.item-title.shipped{color:var(--ink-subtle);text-decoration:line-through;}
+.item-tag{
+  font-family:var(--font-mono);
+  font-size:0.68rem;
+  padding:2px 7px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.item-tag.initiative{background:var(--amber-soft);color:var(--amber);}
+.item-tag.flow{background:var(--teal-soft);color:var(--teal);}
+.item-due{
+  font-family:var(--font-mono);
+  font-size:0.72rem;
+  color:var(--ink-muted);
+  white-space:nowrap;
+}
+
+/* Needs scoring tray */
+.tray{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:26px;
+}
+.tray-chip{
+  background:var(--amber-soft);
+  color:var(--amber);
+  border:1px solid transparent;
+  border-radius:999px;
+  padding:8px 14px;
+  font-size:0.82rem;
+}
+.tray-chip:hover{border-color:var(--amber);}
+
+/* Quadrant */
+.quadrant-wrap{
+  display:flex;
+  gap:24px;
+  flex-wrap:wrap;
+  align-items:flex-start;
+}
+.quadrant-toggle{
+  display:flex;
+  gap:6px;
+  margin-bottom:14px;
+}
+.quadrant-toggle button{
+  border:1px solid var(--line);
+  background:var(--paper-raised);
+  padding:5px 11px;
+  font-size:0.72rem;
+  border-radius:6px;
+  color:var(--ink-muted);
+}
+.quadrant-toggle button.active{border-color:var(--ink);color:var(--ink);font-weight:600;}
+svg.quadrant{width:100%;max-width:400px;height:auto;}
+.q-item{cursor:pointer;}
+.q-item circle{stroke:var(--paper);stroke-width:2;}
+.q-item.status-prioritized circle{fill:var(--paper-raised);stroke:var(--amber);stroke-width:2.5;}
+.q-item.status-committed circle{fill:var(--amber);}
+.q-item text{font-family:var(--font-mono);font-size:9px;fill:var(--ink-muted);}
+.grid-line{stroke:var(--line);}
+.contour{fill:none;stroke:var(--line);stroke-dasharray:2,3;}
+.axis-label{font-family:var(--font-mono);font-size:9px;fill:var(--ink-subtle);}
+
+.shipped-strip{margin-top:22px;}
+.shipped-strip .item-row{opacity:0.65;}
+
+/* List fallback for quadrant */
+.score-list .item-row{gap:16px;}
+.score-badge{
+  font-family:var(--font-mono);
+  font-size:0.72rem;
+  color:var(--ink-muted);
+  white-space:nowrap;
+}
+
+/* Detail drawer */
+.drawer-overlay{
+  position:fixed;inset:0;background:rgba(20,22,20,0.28);
+  display:none;z-index:20;
+}
+.drawer-overlay.open{display:block;}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:340px;max-width:92vw;
+  background:var(--paper-raised);
+  border-left:1px solid var(--line);
+  z-index:21;
+  padding:22px;
+  overflow-y:auto;
+  transform:translateX(100%);
+  transition:transform 0.18s ease;
+}
+.drawer.open{transform:translateX(0);}
+.drawer-close{
+  border:none;background:none;color:var(--ink-muted);
+  font-size:1rem;float:right;padding:2px 6px;
+}
+#drawerTitle{
+  width:100%;border:1px solid transparent;background:none;
+  font-size:1.05rem;font-weight:600;padding:4px 0;margin:18px 0 4px;
+  border-bottom:1px solid var(--line);
+}
+.drawer-meta{display:flex;gap:8px;align-items:center;margin-bottom:18px;}
+.drawer-section{margin-bottom:20px;}
+.drawer-section h4{
+  font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;
+  letter-spacing:0.06em;color:var(--ink-subtle);margin:0 0 8px;
+}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.slider-row label{width:56px;font-size:0.78rem;color:var(--ink-muted);}
+.slider-row input[type="range"]{flex:1;accent-color:var(--amber);}
+.slider-row .val{font-family:var(--font-mono);width:14px;text-align:right;}
+.drawer input[type="date"]{
+  border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+  background:var(--paper);width:100%;
+}
+.drawer-btn{
+  width:100%;border:none;border-radius:var(--radius);
+  padding:10px;font-size:0.85rem;font-weight:600;margin-top:6px;
+}
+.drawer-btn.primary{background:var(--ink);color:var(--paper);}
+.drawer-btn.secondary{background:var(--paper);border:1px solid var(--line);color:var(--ink);}
+.drawer-btn.danger{background:none;color:var(--danger);text-decoration:underline;font-weight:400;}
+
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:8px;
+  font-size:0.8rem;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:30;
+}
+.toast.show{opacity:1;}
+
+@media(max-width:640px){
+  .quadrant-wrap{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar">
+    <div class="wordmark">Vantage<span>v0.1</span></div>
+    <form class="capture" id="captureForm">
+      <input id="captureTitle" type="text" placeholder="Capture a to-do or opportunity…" autocomplete="off" />
+      <div class="lane-toggle" role="group" aria-label="Lane">
+        <button type="button" class="lane-chip active" data-lane="initiative">Initiative</button>
+        <button type="button" class="lane-chip" data-lane="flow">Flow</button>
+      </div>
+      <button type="submit" class="add-btn">Add</button>
+    </form>
+  </header>
+
+  <nav class="view-tabs" role="tablist">
+    <button class="view-tab active" data-view="week">This Week</button>
+    <button class="view-tab" data-view="initiatives">Initiatives</button>
+    <button class="view-tab" data-view="flow">Flow</button>
+  </nav>
+
+  <main class="canvas">
+
+    <section id="view-week" class="view active">
+      <p class="section-label">Committed, both lanes, soonest first</p>
+      <div id="weekList"></div>
+    </section>
+
+    <section id="view-initiatives" class="view">
+      <p class="section-label">Needs scoring</p>
+      <div id="needsScoringTray" class="tray"></div>
+
+      <div class="quadrant-wrap">
+        <div>
+          <div class="quadrant-toggle">
+            <button data-mode="plot" class="active">Plot</button>
+            <button data-mode="list">List</button>
+          </div>
+          <svg id="quadrant" class="quadrant" viewBox="0 0 340 340"></svg>
+        </div>
+        <div id="scoreList" class="score-list" style="display:none;flex:1;min-width:220px;"></div>
+      </div>
+
+      <div class="shipped-strip">
+        <p class="section-label">Recently shipped</p>
+        <div id="shippedList"></div>
+      </div>
+    </section>
+
+    <section id="view-flow" class="view">
+      <p class="section-label">Ad-hoc queue</p>
+      <div id="flowList"></div>
+    </section>
+
+  </main>
+</div>
+
+<div id="drawerOverlay" class="drawer-overlay"></div>
+<aside id="drawer" class="drawer">
+  <button class="drawer-close" id="drawerClose">✕</button>
+  <input id="drawerTitle" type="text" />
+  <div class="drawer-meta">
+    <span id="drawerLaneTag" class="item-tag"></span>
+    <span id="drawerStatusTag" class="score-badge"></span>
+  </div>
+  <div id="drawerBody"></div>
+</aside>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  var items = [];
+  var pendingLane = 'initiative';
+  var quadrantMode = 'plot';
+  var activeItemId = null;
+  var STORAGE_KEY = 'vantage:items';
+
+  function uid(){ return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  async function loadItems(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      items = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      items = [];
+    }
+    renderAll();
+  }
+  async function saveItems(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }catch(e){
+      showToast("Couldn't save — check your browser's storage settings");
+    }
+  }
+
+  function findItem(id){ return items.filter(function(i){return i.id===id;})[0]; }
+
+  /* ---------- Capture ---------- */
+  document.querySelectorAll('.lane-chip').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.lane-chip').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      pendingLane = btn.dataset.lane;
+    });
+  });
+
+  document.getElementById('captureForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var input = document.getElementById('captureTitle');
+    var title = input.value.trim();
+    if(!title) return;
+    var item = {
+      id: uid(),
+      title: title,
+      lane: pendingLane,
+      status: 'captured',
+      impact: null,
+      effort: null,
+      dueDate: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    items.unshift(item);
+    input.value = '';
+    saveItems();
+    renderAll();
+    showToast(pendingLane === 'initiative'
+      ? 'Added — score it in the Needs Scoring tray on Initiatives'
+      : 'Added to Flow');
+  });
+
+  /* ---------- View tabs ---------- */
+  document.querySelectorAll('.view-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.view-tab').forEach(function(b){b.classList.remove('active');});
+      document.querySelectorAll('.view').forEach(function(s){s.classList.remove('active');});
+      btn.classList.add('active');
+      document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.quadrant-toggle button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.quadrant-toggle button').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      quadrantMode = btn.dataset.mode;
+      document.getElementById('quadrant').style.display = quadrantMode==='plot' ? '' : 'none';
+      document.getElementById('scoreList').style.display = quadrantMode==='list' ? '' : 'none';
+    });
+  });
+
+  /* ---------- Rendering ---------- */
+  function renderAll(){
+    renderWeek();
+    renderInitiatives();
+    renderFlow();
+  }
+
+  function laneTagHTML(lane){
+    return '<span class="item-tag ' + lane + '">' + (lane==='initiative'?'Initiative':'Flow') + '</span>';
+  }
+
+  function renderWeek(){
+    var el = document.getElementById('weekList');
+    var list = items.filter(function(i){ return i.status==='committed'; })
+                    .sort(function(a,b){ return (a.dueDate||'9999').localeCompare(b.dueDate||'9999'); });
+    if(list.length===0){
+      el.innerHTML = '<div class="empty-state">Nothing committed yet — commit something from Initiatives or Flow to see it here.</div>';
+      return;
+    }
+    el.innerHTML = list.map(function(i){
+      return '<div class="item-row" data-id="'+i.id+'">' +
+        '<span class="check" data-action="ship" data-id="'+i.id+'"></span>' +
+        '<span class="item-title">'+escapeHTML(i.title)+'</span>' +
+        laneTagHTML(i.lane) +
+        '<span class="item-due">'+(i.dueDate||'')+'</span>' +
+      '</div>';
+    }).join('');
+    bindRowClicks(el);
+  }
+
+  function renderFlow(){
+    var el = document.getElementById('flowList');
+    var list = items.filter(function(i){ return i.lane==='flow' && i.status!=='shipped'; })
+                    .sort(function(a,b){ return b.createdAt - a.createdAt; });
+    var shipped = items.filter(function(i){ return i.lane==='flow' && i.status==='shipped'; })
+                       .sort(function(a,b){ return b.updatedAt - a.updatedAt; }).slice(0,5);
+    if(list.length===0){
+      el.innerHTML = '<div class="empty-state">Flow is empty — ad-hoc tasks and asks you capture will show up here.</div>';
+    } else {
+      el.innerHTML = list.map(function(i){
+        return '<div class="item-row" data-id="'+i.id+'">' +
+          '<span class="check" data-action="ship" data-id="'+i.id+'"></span>' +
+          '<span class="item-title">'+escapeHTML(i.title)+'</span>' +
+          '<span class="item-due">'+(i.dueDate ? i.dueDate : (i.status==='captured' ? 'not committed' : ''))+'</span>' +
+        '</div>';
+      }).join('');
+    }
+    if(shipped.length){
+      el.innerHTML += '<p class="section-label" style="margin-top:20px;">Recently shipped</p>' +
+        shipped.map(function(i){
+          return '<div class="item-row" data-id="'+i.id+'"><span class="check done"></span><span class="item-title shipped">'+escapeHTML(i.title)+'</span></div>';
+        }).join('');
+    }
+    bindRowClicks(el);
+  }
+
+  function renderInitiatives(){
+    var needsScoring = items.filter(function(i){ return i.lane==='initiative' && i.status==='captured'; });
+    var trayEl = document.getElementById('needsScoringTray');
+    if(needsScoring.length===0){
+      trayEl.innerHTML = '<span style="color:var(--ink-subtle);font-size:0.85rem;">Nothing waiting to be scored.</span>';
+    } else {
+      trayEl.innerHTML = needsScoring.map(function(i){
+        return '<button class="tray-chip" data-id="'+i.id+'">'+escapeHTML(i.title)+'</button>';
+      }).join('');
+      trayEl.querySelectorAll('.tray-chip').forEach(function(b){
+        b.addEventListener('click', function(){ openDrawer(b.dataset.id); });
+      });
+    }
+
+    var plotted = items.filter(function(i){
+      return i.lane==='initiative' && (i.status==='prioritized' || i.status==='committed') && i.impact && i.effort;
+    });
+    renderQuadrant(plotted);
+    renderScoreList(plotted);
+
+    var shipped = items.filter(function(i){ return i.lane==='initiative' && i.status==='shipped'; })
+                       .sort(function(a,b){ return b.updatedAt - a.updatedAt; }).slice(0,6);
+    var shippedEl = document.getElementById('shippedList');
+    if(shipped.length===0){
+      shippedEl.innerHTML = '<div class="empty-state">Nothing shipped yet.</div>';
+    } else {
+      shippedEl.innerHTML = shipped.map(function(i){
+        return '<div class="item-row" data-id="'+i.id+'"><span class="check done"></span><span class="item-title shipped">'+escapeHTML(i.title)+'</span></div>';
+      }).join('');
+      bindRowClicks(shippedEl);
+    }
+  }
+
+  function scale(effort, impact){
+    var pad = 40, size = 260;
+    var x = pad + ((effort-1)/4)*size;
+    var y = pad + size - ((impact-1)/4)*size;
+    return {x:x, y:y};
+  }
+
+  function renderQuadrant(list){
+    var svg = document.getElementById('quadrant');
+    var pad=40, size=260;
+    var parts = [];
+    parts.push('<line class="grid-line" x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(pad+size)+'"/>');
+    parts.push('<line class="grid-line" x1="'+pad+'" y1="'+(pad+size)+'" x2="'+(pad+size)+'" y2="'+(pad+size)+'"/>');
+    [70,140,210,280].forEach(function(r){
+      parts.push('<path class="contour" d="M '+(pad+r)+' '+pad+' A '+r+' '+r+' 0 0 1 '+pad+' '+(pad+r)+'"/>');
+    });
+    parts.push('<text class="axis-label" x="'+(pad+size/2)+'" y="'+(pad+size+22)+'" text-anchor="middle">EFFORT →</text>');
+    parts.push('<text class="axis-label" x="12" y="'+(pad+size/2)+'" text-anchor="middle" transform="rotate(-90 12 '+(pad+size/2)+')">IMPACT →</text>');
+
+    list.forEach(function(i){
+      var p = scale(i.effort, i.impact);
+      parts.push('<g class="q-item status-'+i.status+'" data-id="'+i.id+'" transform="translate('+p.x+','+p.y+')">' +
+        '<circle r="9"/></g>');
+    });
+    svg.innerHTML = parts.join('');
+    svg.querySelectorAll('.q-item').forEach(function(g){
+      g.addEventListener('click', function(){ openDrawer(g.dataset.id); });
+    });
+  }
+
+  function renderScoreList(list){
+    var el = document.getElementById('scoreList');
+    var sorted = list.slice().sort(function(a,b){ return (b.impact-b.effort) - (a.impact-a.effort); });
+    if(sorted.length===0){
+      el.innerHTML = '<div class="empty-state">Score something to see it here.</div>';
+      return;
+    }
+    el.innerHTML = sorted.map(function(i){
+      return '<div class="item-row" data-id="'+i.id+'">' +
+        '<span class="item-title">'+escapeHTML(i.title)+'</span>' +
+        '<span class="score-badge">I'+i.impact+' / E'+i.effort+'</span>' +
+      '</div>';
+    }).join('');
+    bindRowClicks(el);
+  }
+
+  function bindRowClicks(container){
+    container.querySelectorAll('.item-row').forEach(function(row){
+      row.addEventListener('click', function(e){
+        if(e.target.dataset.action==='ship'){
+          e.stopPropagation();
+          shipItem(row.dataset.id);
+          return;
+        }
+        openDrawer(row.dataset.id);
+      });
+    });
+  }
+
+  function shipItem(id){
+    var item = findItem(id);
+    if(!item || item.status==='shipped') return;
+    item.status = 'shipped';
+    item.updatedAt = Date.now();
+    saveItems();
+    renderAll();
+  }
+
+  function escapeHTML(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  /* ---------- Drawer ---------- */
+  var drawer = document.getElementById('drawer');
+  var overlay = document.getElementById('drawerOverlay');
+
+  function closeDrawer(){
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+    activeItemId = null;
+  }
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  overlay.addEventListener('click', closeDrawer);
+
+  document.getElementById('drawerTitle').addEventListener('change', function(e){
+    var item = findItem(activeItemId);
+    if(!item) return;
+    item.title = e.target.value.trim() || item.title;
+    item.updatedAt = Date.now();
+    saveItems();
+    renderAll();
+  });
+
+  function openDrawer(id){
+    activeItemId = id;
+    var item = findItem(id);
+    if(!item) return;
+    document.getElementById('drawerTitle').value = item.title;
+    var laneTagEl = document.getElementById('drawerLaneTag');
+    laneTagEl.className = 'item-tag ' + item.lane;
+    laneTagEl.textContent = item.lane === 'initiative' ? 'Initiative' : 'Flow';
+    document.getElementById('drawerStatusTag').textContent = item.status.toUpperCase();
+    renderDrawerBody(item);
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+  }
+
+  function renderDrawerBody(item){
+    var body = document.getElementById('drawerBody');
+    var html = '';
+
+    if(item.lane==='initiative' && (item.status==='captured' || item.status==='prioritized')){
+      html += '<div class="drawer-section"><h4>Score</h4>' +
+        '<div class="slider-row"><label>Impact</label><input type="range" min="1" max="5" value="'+(item.impact||3)+'" id="sImpact"><span class="val" id="vImpact">'+(item.impact||3)+'</span></div>' +
+        '<div class="slider-row"><label>Effort</label><input type="range" min="1" max="5" value="'+(item.effort||3)+'" id="sEffort"><span class="val" id="vEffort">'+(item.effort||3)+'</span></div>' +
+        '<button class="drawer-btn primary" id="btnScore">Save score &amp; prioritize</button></div>';
+    }
+
+    if(item.lane==='flow' && item.status==='captured'){
+      html += '<div class="drawer-section"><h4>Promote</h4>' +
+        '<button class="drawer-btn secondary" id="btnPromote">Promote to Initiative</button></div>';
+    }
+
+    if((item.lane==='initiative' && item.status==='prioritized') || (item.lane==='flow' && (item.status==='captured'||item.status==='prioritized'))){
+      html += '<div class="drawer-section"><h4>Commit</h4>' +
+        '<input type="date" id="dueDate" value="'+(item.dueDate||todayISO())+'">' +
+        '<button class="drawer-btn primary" id="btnCommit" style="margin-top:8px;">Commit to This Week</button></div>';
+    }
+
+    if(item.status==='committed'){
+      html += '<div class="drawer-section"><h4>Due</h4>' +
+        '<input type="date" id="dueDate" value="'+(item.dueDate||todayISO())+'">' +
+        '<button class="drawer-btn secondary" id="btnUpdateDue" style="margin-top:8px;">Update date</button>' +
+        '<button class="drawer-btn primary" id="btnShip" style="margin-top:10px;">Mark shipped</button></div>';
+    }
+
+    if(item.status==='shipped'){
+      html += '<div class="drawer-section"><h4>Status</h4><p style="color:var(--ink-muted);font-size:0.85rem;">Shipped. Impact notes arrive in Phase 2.</p>' +
+        '<button class="drawer-btn secondary" id="btnReopen">Reopen</button></div>';
+    }
+
+    html += '<button class="drawer-btn danger" id="btnDelete">Delete item</button>';
+    body.innerHTML = html;
+
+    var sImpact = document.getElementById('sImpact');
+    var sEffort = document.getElementById('sEffort');
+    if(sImpact){
+      sImpact.addEventListener('input', function(){ document.getElementById('vImpact').textContent = sImpact.value; });
+      sEffort.addEventListener('input', function(){ document.getElementById('vEffort').textContent = sEffort.value; });
+    }
+    var btnScore = document.getElementById('btnScore');
+    if(btnScore) btnScore.addEventListener('click', function(){
+      item.impact = parseInt(sImpact.value,10);
+      item.effort = parseInt(sEffort.value,10);
+      item.status = 'prioritized';
+      item.updatedAt = Date.now();
+      saveItems(); renderAll(); openDrawer(item.id);
+    });
+    var btnPromote = document.getElementById('btnPromote');
+    if(btnPromote) btnPromote.addEventListener('click', function(){
+      item.lane = 'initiative';
+      item.status = 'captured';
+      item.updatedAt = Date.now();
+      saveItems(); renderAll(); closeDrawer();
+      showToast('Promoted to Initiative — score it in the Needs Scoring tray');
+    });
+    var btnCommit = document.getElementById('btnCommit');
+    if(btnCommit) btnCommit.addEventListener('click', function(){
+      var d = document.getElementById('dueDate').value;
+      item.dueDate = d || todayISO();
+      item.status = 'committed';
+      item.updatedAt = Date.now();
+      saveItems(); renderAll(); closeDrawer();
+    });
+    var btnUpdateDue = document.getElementById('btnUpdateDue');
+    if(btnUpdateDue) btnUpdateDue.addEventListener('click', function(){
+      item.dueDate = document.getElementById('dueDate').value;
+      item.updatedAt = Date.now();
+      saveItems(); renderAll(); openDrawer(item.id);
+    });
+    var btnShip = document.getElementById('btnShip');
+    if(btnShip) btnShip.addEventListener('click', function(){ shipItem(item.id); closeDrawer(); });
+    var btnReopen = document.getElementById('btnReopen');
+    if(btnReopen) btnReopen.addEventListener('click', function(){
+      item.status = item.dueDate ? 'committed' : 'prioritized';
+      item.updatedAt = Date.now();
+      saveItems(); renderAll(); openDrawer(item.id);
+    });
+    document.getElementById('btnDelete').addEventListener('click', function(){
+      items = items.filter(function(i){ return i.id !== item.id; });
+      saveItems(); renderAll(); closeDrawer();
+    });
+  }
+
+  loadItems();
+})();
+</script>
+</body>
+</html>
